@@ -16,6 +16,8 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, __dirname, '');
   const bootstrapAccessToken = env.SDKWORK_ACCESS_TOKEN ?? process.env.SDKWORK_ACCESS_TOKEN;
   return {
+  // React must resolve to one instance: a second copy makes every hook in it read a null dispatcher.
+  resolve: { dedupe: ['react', 'react-dom'] },
   build: {
     lib: {
       entry: resolve(__dirname, 'src/index.ts'),
