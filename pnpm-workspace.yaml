@@ -28,6 +28,7 @@ packages:
   - "../sdkwork-ui/sdkwork-ui-pc-react"
   - "../sdkwork-sdk-commons/sdkwork-sdk-common-typescript"
   - "../sdkwork-utils/packages/sdkwork-utils-typescript"
+  - "../sdkwork-appbase/packages/common/foundation/sdkwork-appbase-component-core"
 
 catalog:
   "@tailwindcss/vite": ^4.3.3
@@ -139,4 +140,7 @@ catalog:
   "@xterm/addon-webgl": ^0.19.0
   "@sdkwork/sdk-common": ^1.0.3
 allowBuilds:
-  esbuild: set this to true or false
+  esbuild: true
+overrides:
+  react: 19.3.1
+  react-dom: 19.3.1
