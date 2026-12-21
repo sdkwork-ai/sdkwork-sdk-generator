@@ -11,7 +11,7 @@ import {
 } from './usage-planner.js';
 import { supportsRequestBodyByDefault, toHttpMethodLiteral } from '../../framework/http-methods.js';
 import { resolveMediaTypeSchema } from '../../framework/schema.js';
-import { extractEventStreamResponseInfo } from '../../framework/responses.js';
+import { extractBinaryResponseInfo, extractEventStreamResponseInfo } from '../../framework/responses.js';
 import {
   extractOpenApiParameterContentSchema,
   requiresExplicitOpenApiQuerySerialization,
@@ -375,14 +375,18 @@ ${methods ? `\n\n${methods}` : ''}
     const accessTokenOnly = operationUsesAccessTokenOnly(op);
     const eventStreamInfo = extractEventStreamResponseInfo(op);
     const isEventStreamResponse = Boolean(eventStreamInfo);
+    const binaryResponseInfo = isEventStreamResponse ? undefined : extractBinaryResponseInfo(op, schemas);
+    const isBinaryResponse = Boolean(binaryResponseInfo);
     const rawResponseSchema = eventStreamInfo?.schema ?? this.extractResponseSchema(op);
     const sdkworkV3Response = config.options?.standardProfile === 'sdkwork-v3' && rawResponseSchema
       ? resolveSdkworkV3ConsumerSchema(rawResponseSchema, schemas)
       : undefined;
     const responseSchema = sdkworkV3Response?.consumerSchema ?? rawResponseSchema;
-    const responseType = responseSchema
-      ? getTypeScriptType(responseSchema, TYPESCRIPT_CONFIG, knownModels)
-      : this.inferFallbackResponseType(op);
+    const responseType = isBinaryResponse
+      ? 'Blob'
+      : responseSchema
+        ? getTypeScriptType(responseSchema, TYPESCRIPT_CONFIG, knownModels)
+        : this.inferFallbackResponseType(op);
     const referencedModels = new Set<string>();
 
     const pathParamNames = createUniqueIdentifierMap(
@@ -628,6 +632,7 @@ ${methods ? `\n\n${methods}` : ''}
       skipAuth,
       accessTokenOnly,
       sdkworkV3Response?.plan.unwrapKind,
+      isBinaryResponse,
     );
 
     const docComment = op.summary ? `/** ${op.summary} */\n  ` : '';
@@ -691,6 +696,7 @@ ${queryBlock}${requestHeaderBlock}    return ${call};
     skipAuth: boolean,
     accessTokenOnly: boolean,
     sdkworkUnwrapKind: SdkworkV3UnwrapKind | undefined,
+    isBinaryResponse: boolean,
   ): string {
     const options = [
       this.renderOptionalObjectProperty('signal', 'requestOptions.signal', 'requestOptions?.signal'),
@@ -702,6 +708,7 @@ ${queryBlock}${requestHeaderBlock}    return ${call};
       skipAuth ? 'skipAuth: true' : '',
       accessTokenOnly ? 'accessTokenOnly: true' : '',
       sdkworkUnwrapKind ? `sdkworkUnwrapKind: '${sdkworkUnwrapKind}'` : '',
+      isBinaryResponse ? 'binaryResponse: true' : '',
     ].filter(Boolean).join(', ');
     return `this.client.request<${responseType}>(${requestPathExpression}, { ${options} })`;
   }

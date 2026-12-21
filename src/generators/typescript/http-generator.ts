@@ -75,6 +75,7 @@ export type HttpRequestOptions = RequestOptions & {
   contentType?: string;
   accessTokenOnly?: boolean;
   sdkworkUnwrapKind?: SdkworkV3UnwrapKind;
+  binaryResponse?: boolean;
 };
 
 export type ApiRequestOptions = Pick<HttpRequestOptions, 'signal' | 'timeout'>;
@@ -598,6 +599,7 @@ ${apiKeyOrDualToken ? `    const apiKey = HttpClient.normalizeCredential(authCon
       skipAuth,
       accessTokenOnly,
       sdkworkUnwrapKind = 'data',
+      binaryResponse = false,
       ...rest
     } = options;
     const requestHeaders = accessTokenOnly
@@ -619,12 +621,16 @@ ${sdkworkV3Unwrap ? `    const preparedHeaders = await this.applySdkworkRequestB
         ...(accessTokenOnly !== undefined ? { accessTokenOnly } : {}),
         ...(requestBody !== undefined ? { body: requestBody } : {}),
         ...(preparedHeaders !== undefined ? { headers: preparedHeaders } : {}),
+        ...(binaryResponse ? { rawResponse: true } : {}),
       }),
       // Per-request retry overrides (e.g. disabling 5xx retries for
       // idempotent-terminal operations like turn execution) flow through
       // options.retry; the default keeps maxRetries: 3.
       { maxRetries: 3, ...options.retry }
     );
+    if (binaryResponse) {
+      return new Blob([payload as unknown as BlobPart]) as T;
+    }
     return this.unwrapSdkworkV3Payload<T>(payload, sdkworkUnwrapKind);
   }
 

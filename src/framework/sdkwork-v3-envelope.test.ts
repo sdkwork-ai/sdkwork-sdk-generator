@@ -242,7 +242,7 @@ describe('sdkwork-v3 envelope helpers', () => {
     expect(issues).toEqual([]);
   });
 
-  it('rejects binary success responses for app SDKs without a standard exception', () => {
+  it('accepts explicit binary success responses for app SDKs', () => {
     const issues = validateSdkworkV3Envelope(
       {
         openapi: '3.1.0',
@@ -271,9 +271,7 @@ describe('sdkwork-v3 envelope helpers', () => {
       },
       { sdkType: 'app' },
     );
-    expect(issues).toContain(
-      'GET /app/v3/api/files/{fileId}/content 200 must declare application/json success schema.',
-    );
+    expect(issues).toEqual([]);
   });
 
   it('rejects malformed non-json success responses for custom SDKs', () => {

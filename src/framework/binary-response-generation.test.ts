@@ -100,6 +100,12 @@ describe('binary response generation', () => {
       expect(result.errors).toEqual([]);
       expect(content).toContain(signature);
       expect(content).toContain(transportCall);
+      if (language === 'typescript') {
+        expect(content).toContain('binaryResponse: true');
+        expect(content).toContain('rawResponse: true');
+        expect(content).toContain('new Blob(');
+      }
     },
   );
+
 });

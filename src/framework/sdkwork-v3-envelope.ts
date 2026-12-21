@@ -92,10 +92,7 @@ export function validateSdkworkV3Envelope(
         }
         const schema = extractJsonSchema(response);
         if (!schema) {
-          if (
-            options.sdkType === 'custom'
-            && extractBinarySuccessSchema(response, schemas)
-          ) {
+          if (extractBinarySuccessSchema(response, schemas)) {
             continue;
           }
           issues.push(`${method.toUpperCase()} ${rawPath} ${statusCode} must declare application/json success schema.`);
