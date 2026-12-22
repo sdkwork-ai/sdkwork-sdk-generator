@@ -398,12 +398,13 @@ export function resolveTypeScriptMethodNames(
   operations: GeneratedApiOperation[],
   config?: GeneratorConfig,
   resourcePathSegments?: string[],
+  reservedNames?: Iterable<string>,
 ): Map<GeneratedApiOperation, string> {
   if (!Array.isArray(operations) || operations.length === 0) {
     return new Map<GeneratedApiOperation, string>();
   }
 
-  return resolveScopedMethodNames(operations, (operation) => generateTypeScriptOperationName(
+  const resolvedNames = resolveScopedMethodNames(operations, (operation) => generateTypeScriptOperationName(
     operation.method,
     operation.path,
     operation,
@@ -411,6 +412,46 @@ export function resolveTypeScriptMethodNames(
     config,
     resourcePathSegments,
   ));
+  return avoidReservedMethodNames(resolvedNames, tag, resourcePathSegments, reservedNames);
+}
+
+function avoidReservedMethodNames(
+  resolvedNames: Map<GeneratedApiOperation, string>,
+  tag: string,
+  resourcePathSegments: string[] | undefined,
+  reservedNames: Iterable<string> | undefined,
+): Map<GeneratedApiOperation, string> {
+  const reserved = new Set(['client', 'constructor', ...(reservedNames ?? [])]);
+  const taken = new Set<string>([...reserved, ...resolvedNames.values()]);
+  const hint = resolveResourceMethodNameHint(tag, resourcePathSegments);
+
+  for (const [operation, methodName] of resolvedNames) {
+    if (!reserved.has(methodName)) {
+      continue;
+    }
+    const baseName = hint ? `${methodName}${hint}` : methodName;
+    let candidate = baseName;
+    let suffix = 2;
+    while (taken.has(candidate)) {
+      candidate = `${baseName}${suffix}`;
+      suffix += 1;
+    }
+    taken.add(candidate);
+    resolvedNames.set(operation, candidate);
+  }
+
+  return resolvedNames;
+}
+
+function resolveResourceMethodNameHint(tag: string, resourcePathSegments: string[] | undefined): string {
+  const tagParts = stripGenericTagSuffix(toIdentifierParts(tag));
+  const segment = resourcePathSegments?.[resourcePathSegments.length - 1]
+    || tagParts[tagParts.length - 1]
+    || '';
+  if (!segment) {
+    return '';
+  }
+  return TYPESCRIPT_CONFIG.namingConventions.modelName(canonicalResourcePart(segment));
 }
 
 export function buildTypeScriptResourceTree(
@@ -483,7 +524,13 @@ export function resolveTypeScriptOperationSurfaces(
   const root = buildTypeScriptResourceTree(tag, operations, metadata, config);
   const surfaces = new Map<GeneratedApiOperation, TypeScriptOperationSurface>();
   visitResourceNodes(root, [metadata.clientPropertyName], (node, clientPropertyPath) => {
-    const methodNames = resolveTypeScriptMethodNames(tag, node.operations, config, node.resourcePathSegments);
+    const methodNames = resolveTypeScriptMethodNames(
+      tag,
+      node.operations,
+      config,
+      node.resourcePathSegments,
+      node.children.map((child) => child.propertyName),
+    );
     for (const operation of node.operations) {
       surfaces.set(operation, {
         clientPropertyPath,

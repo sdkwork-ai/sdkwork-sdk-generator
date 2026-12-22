@@ -5,5 +5,7 @@ import path from 'node:path';
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const distDir = path.join(projectRoot, 'dist');
+const runtimeDir = path.join(projectRoot, 'runtime');
 
 fs.rmSync(distDir, { recursive: true, force: true });
+fs.rmSync(runtimeDir, { recursive: true, force: true });

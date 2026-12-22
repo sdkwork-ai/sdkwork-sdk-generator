@@ -29,7 +29,7 @@ describe('package exports', () => {
     };
 
     expect(packageJson.exports?.['./node/output-sync']).toEqual({
-      import: './tmp-js/node/output-sync.js',
+      import: './runtime/node/output-sync.js',
       types: './dist/node/output-sync.d.ts',
     });
   });
@@ -42,7 +42,7 @@ describe('package exports', () => {
     };
 
     expect(packageJson.exports?.['./node/generate']).toEqual({
-      import: './tmp-js/node/generate.js',
+      import: './runtime/node/generate.js',
       types: './dist/node/generate.d.ts',
     });
   });
@@ -55,7 +55,7 @@ describe('package exports', () => {
     };
 
     expect(packageJson.exports?.['./node/execution-report']).toEqual({
-      import: './tmp-js/node/execution-report.js',
+      import: './runtime/node/execution-report.js',
       types: './dist/node/execution-report.d.ts',
     });
   });
@@ -68,7 +68,7 @@ describe('package exports', () => {
     };
 
     expect(packageJson.exports?.['./node/control-plane']).toEqual({
-      import: './tmp-js/node/control-plane.js',
+      import: './runtime/node/control-plane.js',
       types: './dist/node/control-plane.d.ts',
     });
   });
@@ -81,8 +81,47 @@ describe('package exports', () => {
     };
 
     expect(packageJson.exports?.['./node/init']).toEqual({
-      import: './tmp-js/node/init.js',
+      import: './runtime/node/init.js',
       types: './dist/node/init.d.ts',
+    });
+  });
+
+  it('exposes a stable node-only spec loader entry for programmatic spec loading', () => {
+    const packageJson = JSON.parse(
+      readFileSync(resolve(process.cwd(), 'package.json'), 'utf-8')
+    ) as {
+      exports?: Record<string, { import?: string; types?: string }>;
+    };
+
+    expect(packageJson.exports?.['./node/spec-loader']).toEqual({
+      import: './runtime/node/spec-loader.js',
+      types: './dist/node/spec-loader.d.ts',
+    });
+  });
+
+  it('exposes a stable node-only versioning entry for programmatic sdk version resolution', () => {
+    const packageJson = JSON.parse(
+      readFileSync(resolve(process.cwd(), 'package.json'), 'utf-8')
+    ) as {
+      exports?: Record<string, { import?: string; types?: string }>;
+    };
+
+    expect(packageJson.exports?.['./node/versioning']).toEqual({
+      import: './runtime/node/versioning.js',
+      types: './dist/node/versioning.d.ts',
+    });
+  });
+
+  it('exposes a stable node-only generate sdk entry for programmatic sdk generation', () => {
+    const packageJson = JSON.parse(
+      readFileSync(resolve(process.cwd(), 'package.json'), 'utf-8')
+    ) as {
+      exports?: Record<string, { import?: string; types?: string }>;
+    };
+
+    expect(packageJson.exports?.['./node/generate-sdk']).toEqual({
+      import: './runtime/node/generate-sdk.js',
+      types: './dist/node/generate-sdk.d.ts',
     });
   });
 });

@@ -16,29 +16,41 @@
       "types": "./dist/index.d.ts"
     },
     "./node/output-sync": {
-      "import": "./tmp-js/node/output-sync.js",
+      "import": "./runtime/node/output-sync.js",
       "types": "./dist/node/output-sync.d.ts"
     },
     "./node/generate": {
-      "import": "./tmp-js/node/generate.js",
+      "import": "./runtime/node/generate.js",
       "types": "./dist/node/generate.d.ts"
     },
     "./node/execution-report": {
-      "import": "./tmp-js/node/execution-report.js",
+      "import": "./runtime/node/execution-report.js",
       "types": "./dist/node/execution-report.d.ts"
     },
     "./node/control-plane": {
-      "import": "./tmp-js/node/control-plane.js",
+      "import": "./runtime/node/control-plane.js",
       "types": "./dist/node/control-plane.d.ts"
     },
     "./node/init": {
-      "import": "./tmp-js/node/init.js",
+      "import": "./runtime/node/init.js",
       "types": "./dist/node/init.d.ts"
+    },
+    "./node/spec-loader": {
+      "import": "./runtime/node/spec-loader.js",
+      "types": "./dist/node/spec-loader.d.ts"
+    },
+    "./node/versioning": {
+      "import": "./runtime/node/versioning.js",
+      "types": "./dist/node/versioning.d.ts"
+    },
+    "./node/generate-sdk": {
+      "import": "./runtime/node/generate-sdk.js",
+      "types": "./dist/node/generate-sdk.d.ts"
     }
   },
   "files": [
     "dist",
-    "tmp-js",
+    "runtime",
     "bin",
     "rust/Cargo.toml",
     "rust/README.md",

@@ -307,7 +307,13 @@ export function create${root.className}(client: HttpClient): ${root.className} {
     referencedModels: Set<string>,
     schemas: SchemaContext['schemas'],
   ): string {
-    const methodNames = this.resolveMethodNames(node.operations, node.propertyName, config, node.resourcePathSegments);
+    const methodNames = this.resolveMethodNames(
+      node.operations,
+      node.propertyName,
+      config,
+      node.resourcePathSegments,
+      node.children.map((child) => child.propertyName),
+    );
     const childProperties = node.children
       .map((child) => `  public readonly ${child.propertyName}: ${child.className};`)
       .join('\n');
@@ -1327,8 +1333,9 @@ function serializeHeaderPrimitive(value: unknown): string {
     tag: string,
     config: GeneratorConfig,
     resourcePathSegments?: string[],
+    reservedNames?: Iterable<string>,
   ): Map<any, string> {
-    return resolveTypeScriptMethodNames(tag, operations, config, resourcePathSegments);
+    return resolveTypeScriptMethodNames(tag, operations, config, resourcePathSegments, reservedNames);
   }
 
   private extractPathParams(path: string): string[] {

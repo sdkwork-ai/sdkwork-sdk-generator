@@ -6424,6 +6424,131 @@ describe('OpenAPI Security And Compliance', () => {
     expect(readmeFile!.content).not.toContain('client.auth.sessions.create(body, params)');
   });
 
+  it('should rename a flat method that collides with a nested resource property', async () => {
+    const generator = new TypeScriptGenerator();
+    const fileIdParameter = {
+      name: 'file_id',
+      in: 'path',
+      required: true,
+      schema: { type: 'string' },
+    };
+    const result = await generator.generate(
+      {
+        ...baseConfig,
+        sdkType: 'ai',
+        apiPrefix: '/v1',
+      },
+      {
+        openapi: '3.1.0',
+        info: { title: 'Files API', version: '1.0.0' },
+        paths: {
+          '/files': {
+            get: {
+              summary: 'List files',
+              operationId: 'filesList',
+              tags: ['files'],
+              responses: {
+                '200': {
+                  description: 'Success',
+                  content: { 'application/json': { schema: { $ref: '#/components/schemas/FileList' } } },
+                },
+              },
+            },
+            post: {
+              summary: 'Upload file',
+              operationId: 'filesCreate',
+              tags: ['files'],
+              requestBody: {
+                required: true,
+                content: { 'application/json': { schema: { $ref: '#/components/schemas/FileUploadRequest' } } },
+              },
+              responses: {
+                '200': {
+                  description: 'Success',
+                  content: { 'application/json': { schema: { $ref: '#/components/schemas/File' } } },
+                },
+              },
+            },
+          },
+          '/files/{file_id}': {
+            get: {
+              summary: 'Retrieve file',
+              operationId: 'filesRetrieve',
+              tags: ['files'],
+              parameters: [fileIdParameter],
+              responses: {
+                '200': {
+                  description: 'Success',
+                  content: { 'application/json': { schema: { $ref: '#/components/schemas/File' } } },
+                },
+              },
+            },
+            delete: {
+              summary: 'Delete file',
+              operationId: 'filesDelete',
+              tags: ['files'],
+              parameters: [fileIdParameter],
+              responses: {
+                '200': {
+                  description: 'Success',
+                  content: { 'application/json': { schema: { $ref: '#/components/schemas/DeleteResult' } } },
+                },
+              },
+            },
+          },
+          '/files/{file_id}/content': {
+            get: {
+              summary: 'Retrieve file content',
+              operationId: 'filesContent',
+              tags: ['files'],
+              parameters: [fileIdParameter],
+              responses: {
+                '200': {
+                  description: 'Success',
+                  content: { 'application/octet-stream': { schema: { type: 'string', format: 'binary' } } },
+                },
+              },
+            },
+          },
+          '/files/retrieve': {
+            get: {
+              summary: 'MiniMax retrieve video file',
+              operationId: 'filesRetrieveList',
+              tags: ['files'],
+              parameters: [{ name: 'file_id', in: 'query', schema: { type: 'string' } }],
+              responses: {
+                '200': {
+                  description: 'Success',
+                  content: { 'application/json': { schema: { $ref: '#/components/schemas/File' } } },
+                },
+              },
+            },
+          },
+        },
+        components: {
+          schemas: {
+            File: { type: 'object', properties: { id: { type: 'string' } } },
+            FileList: {
+              type: 'object',
+              properties: { data: { type: 'array', items: { $ref: '#/components/schemas/File' } } },
+            },
+            DeleteResult: { type: 'object', properties: { id: { type: 'string' }, deleted: { type: 'boolean' } } },
+            FileUploadRequest: { type: 'object', properties: { purpose: { type: 'string' } } },
+          },
+        },
+      } as ApiSpec
+    );
+    const filesApi = result.files.find((f) => f.path === 'src/api/files.ts');
+
+    expect(result.errors).toEqual([]);
+    expect(filesApi).toBeDefined();
+    expect(filesApi!.content).toContain('public readonly retrieve: FilesRetrieveApi;');
+    expect(filesApi!.content).toContain('export class FilesRetrieveApi');
+    expect(filesApi!.content).toContain('async list(params?:');
+    expect(filesApi!.content).toContain('async retrieveFile(fileId: string');
+    expect(filesApi!.content).not.toContain('async retrieve(');
+  });
+
   it('should support IM sdkwork v3 generated clients without backend masquerading', async () => {
     const generator = new TypeScriptGenerator();
     const result = await generator.generate(
