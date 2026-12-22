@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { getGenerator } from '../index.js';
+import { extractBinaryResponseInfo } from './responses.js';
 import type { ApiSpec, GeneratorConfig, Language } from './types.js';
 
 const binarySpec: ApiSpec = {
@@ -62,6 +63,64 @@ const binarySpec: ApiSpec = {
   },
 };
 
+const typedJsonWithBinaryErrorSpec: ApiSpec = {
+  openapi: '3.1.0',
+  info: { title: 'Typed JSON With Binary Error Fallback', version: '1.0.0' },
+  paths: {
+    '/internal/v3/api/things': {
+      get: {
+        summary: 'List things',
+        operationId: 'things.list',
+        tags: ['things'],
+        security: [{ ApiKey: [] }],
+        responses: {
+          '200': {
+            description: 'OK',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/Thing' },
+              },
+            },
+          },
+          default: {
+            description: 'Unmodified upstream error body for non-JSON media types.',
+            content: {
+              '*/*': {
+                schema: { type: 'string', format: 'binary' },
+              },
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ProblemDetail' },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+  components: {
+    securitySchemes: {
+      ApiKey: { type: 'apiKey', in: 'header', name: 'X-API-Key' },
+    },
+    schemas: {
+      Thing: {
+        type: 'object',
+        properties: { name: { type: 'string' } },
+      },
+      ProblemDetail: {
+        type: 'object',
+        required: ['type', 'title', 'status', 'code', 'traceId'],
+        properties: {
+          type: { type: 'string' },
+          title: { type: 'string' },
+          status: { type: 'integer', format: 'int32' },
+          code: { type: 'integer', format: 'int32' },
+          traceId: { type: 'string', format: 'uuid' },
+        },
+      },
+    },
+  },
+};
+
 function config(language: Language): GeneratorConfig {
   return {
     name: 'SdkworkDriveInternalSdk',
@@ -108,4 +167,44 @@ describe('binary response generation', () => {
     },
   );
 
+});
+
+describe('typed JSON responses with a binary error fallback', () => {
+  it('ignores a binary */* default error body when the success response is JSON', () => {
+    const operation = typedJsonWithBinaryErrorSpec.paths['/internal/v3/api/things']?.get;
+    expect(
+      extractBinaryResponseInfo(operation, typedJsonWithBinaryErrorSpec.components?.schemas ?? {}),
+    ).toBeUndefined();
+  });
+
+  it('still detects a binary response when the success response itself is binary', () => {
+    const operation = binarySpec.paths['/internal/v3/api/files/{fileId}/content']?.get;
+    expect(
+      extractBinaryResponseInfo(operation, binarySpec.components?.schemas ?? {}),
+    ).toMatchObject({
+      statusCode: '200',
+      mediaType: 'application/octet-stream',
+    });
+  });
+
+  it.each([
+    ['typescript', 'Promise<Thing>', 'binaryResponse: true'],
+    ['rust', 'Result<Thing, SdkworkError>', 'request_bytes('],
+  ] as const)(
+    'keeps %s typed JSON response generation',
+    async (language, signature, forbidden) => {
+      const generator = getGenerator(language);
+      expect(generator).toBeDefined();
+
+      const result = await generator!.generate(
+        config(language),
+        typedJsonWithBinaryErrorSpec,
+      );
+      const content = generatedContent(result.files);
+
+      expect(result.errors).toEqual([]);
+      expect(content).toContain(signature);
+      expect(content).not.toContain(forbidden);
+    },
+  );
 });

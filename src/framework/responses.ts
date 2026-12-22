@@ -68,7 +68,20 @@ export function extractBinaryResponseInfo(
     return undefined;
   }
 
-  for (const statusCode of getOrderedResponseStatusCodes(operation.responses)) {
+  // A binary response classification describes the operation's SUCCESS
+  // representation. Error fallbacks (`default`, 4xx, 5xx) may document a
+  // `*/*` binary passthrough body alongside the typed JSON error envelope;
+  // that must never turn a typed JSON success into a bytes-only API (the
+  // generated SDK would then lose every response schema for callers).
+  const successCodes = Object.keys(operation.responses)
+    .filter((statusCode) => /^2\d\d$/.test(statusCode))
+    .sort((left, right) => Number(left) - Number(right) || left.localeCompare(right));
+  const candidateCodes = successCodes.length > 0
+    ? successCodes
+    : getOrderedResponseStatusCodes(operation.responses);
+  let binary: BinaryResponseInfo | undefined;
+
+  for (const statusCode of candidateCodes) {
     const response = operation.responses[statusCode];
     if (!response || typeof response !== 'object' || !('content' in response)) {
       continue;
@@ -79,13 +92,19 @@ export function extractBinaryResponseInfo(
     }
     for (const [mediaType, media] of Object.entries(content)) {
       const schema = resolveMediaTypeSchema(media);
-      if (schema && isBinarySchema(schema, schemas)) {
-        return { statusCode, mediaType, schema };
+      if (!schema) {
+        continue;
       }
+      if (!isBinarySchema(schema, schemas)) {
+        // At least one documented success media type is a typed payload (for
+        // example `application/json`), so the operation is not binary-only.
+        return undefined;
+      }
+      binary ??= { statusCode, mediaType, schema };
     }
   }
 
-  return undefined;
+  return binary;
 }
 
 function isBinarySchema(
