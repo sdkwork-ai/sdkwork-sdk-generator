@@ -17,7 +17,7 @@
     "identifiers": {
       "packageName": null,
       "bundleId": null,
-      "desktopAppId": "com.sdkwork.sdkwork.sdk.generator.desktop",
+      "desktopAppId": "com.sdkwork.sdkgenerator",
       "containerImage": "registry.sdkwork.com/apps/sdkwork-sdk-generator"
     }
   },
