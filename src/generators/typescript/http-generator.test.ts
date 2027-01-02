@@ -80,6 +80,33 @@ describe('TypeScript HTTP generator', () => {
     expect(httpClient?.content).toContain('...(contentType !== undefined ? { contentType } : {}),');
   });
 
+  it('passes the request method to the shared retry policy', async () => {
+    const generator = new HttpClientGenerator();
+    const files = generator.generate(
+      {
+        schemas: {},
+        schemaFileMap: new Map(),
+        apiGroups: {},
+        auth: {
+          hasApiKeyScheme: false,
+          hasBearerScheme: false,
+          hasSecurityRequirements: false,
+          apiKeyAsBearer: false,
+        },
+      } satisfies SchemaContext,
+      {
+        ...config,
+        sdkType: 'app',
+        options: { standardProfile: 'sdkwork-v3' },
+      },
+    );
+
+    const httpClient = files.find((file) => file.path === 'src/http/client.ts');
+    expect(httpClient?.content).toContain('{ ...options.retry },');
+    expect(httpClient?.content).toContain('      method\n');
+    expect(httpClient?.content).not.toContain('{ maxRetries: 3, ...options.retry }');
+  });
+
   it('normalizes sdkwork-v3 data whether the common transport preserved or removed the envelope', async () => {
     const generator = new HttpClientGenerator();
     const files = generator.generate(
